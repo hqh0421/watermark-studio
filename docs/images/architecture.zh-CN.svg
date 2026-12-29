@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" role="img" xml:lang="zh-CN" aria-labelledby="title desc" font-family="Noto Sans CJK SC, 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<title id="title">Watermark Studio · 处理架构</title><desc id="desc">命令行与桌面直接使用共享引擎，可选 HTTP 服务具有临时任务存储。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/></marker></defs>
+<rect x="1" y="1" width="1098" height="518" rx="22" fill="#f8f9fa" stroke="#d9dee5"/>
+<text x="550" y="38" font-size="24" fill="#171717" font-weight="700" text-anchor="middle">Watermark Studio · 处理架构</text>
+<path d="M311 119 H371" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M311 271 H371" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M510 232 V160" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M648 119 H722" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M894 158 V230" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M894 310 V387" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M724 428 H650" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<path d="M510 310 V387" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<rect x="36" y="80" width="275" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="173.5" y="114" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">命令行 / Windows 桌面</text>
+<text x="173.5" y="137" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">本地文件与样式</text>
+<rect x="36" y="232" width="275" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="173.5" y="266" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">微信小程序</text>
+<text x="173.5" y="289" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">HTTP 上传 / 下载</text>
+<rect x="373" y="232" width="275" height="78" rx="11" fill="#e8edf0" stroke="#93a1af" stroke-width="1.4"/>
+<text x="510.5" y="266" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">FastAPI 服务</text>
+<text x="510.5" y="289" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">临时任务目录</text>
+<rect x="373" y="80" width="275" height="78" rx="11" fill="#e8edf0" stroke="#93a1af" stroke-width="1.4"/>
+<text x="510.5" y="114" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">共享 Python 引擎</text>
+<text x="510.5" y="137" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">批量执行与处理结果</text>
+<rect x="724" y="80" width="340" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="894" y="114" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">各格式处理器</text>
+<text x="894" y="137" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">PDF / Office / 图片 / HTML</text>
+<rect x="724" y="232" width="340" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="894" y="266" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">共享渲染与转换</text>
+<text x="894" y="289" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">共用渲染器 / 可选 soffice</text>
+<rect x="724" y="389" width="340" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="894" y="423" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">水印输出</text>
+<text x="894" y="446" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">独立文件与逐文件结果</text>
+<rect x="373" y="389" width="275" height="78" rx="11" fill="#ffffff" stroke="#c8cfd7" stroke-width="1.4"/>
+<text x="510.5" y="423" font-size="17" fill="#20252a" font-weight="650" text-anchor="middle">任务存储 / TTL 清理</text>
+<text x="510.5" y="446" font-size="13" fill="#4b5563" font-weight="500" text-anchor="middle">仅服务端文件</text>
+<text x="174" y="67" font-size="12" fill="#5c6876" font-weight="600" text-anchor="middle">客户端</text>
+<text x="510" y="67" font-size="12" fill="#5c6876" font-weight="600" text-anchor="middle">执行层</text>
+<text x="894" y="67" font-size="12" fill="#5c6876" font-weight="600" text-anchor="middle">格式处理</text>
+<text x="689" y="418" font-size="11" fill="#5c6876" text-anchor="middle">仅 API</text>
+</svg>

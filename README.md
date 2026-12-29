@@ -1,57 +1,72 @@
 # Watermark Studio
 
-批量给 **PDF / Word / Excel / PPT** 添加文字水印的本地工具，两种形态共用一个核心引擎：
+**English** | [简体中文](README.zh-CN.md)
 
-- **桌面版**：Windows 免安装 exe，全程本地处理，不上传文件
-- **小程序版**：微信小程序 + FastAPI 后端云端处理（文件即处理即删）
+A batch text-watermarking toolkit for documents and images. Process files locally with the command line or Windows desktop interface, or use the self-hosted API and WeChat mini-program prototype when uploading files is appropriate.
 
-## 快速开始（开发）
+## What it does
+
+- Batch files or recursively scan folders; configure watermark text, layout (tile, center or bottom), rotation, opacity, size, color and output naming.
+- Write separate output files, with per-file success/failure results and handling for existing output paths. Use a unique template such as `{name}-{n}{ext}` for repeated basenames within the same batch.
+- Reuse a Python watermark engine across the CLI, desktop worker and FastAPI service.
+
+| Inputs | Processing and output |
+|---|---|
+| PDF, DOCX, XLSX, PPTX | Format-specific document overlays; XLSX inserts a worksheet image. |
+| JPG/JPEG, PNG, BMP, WEBP, TIFF/TIF, GIF | Image or GIF overlays; HEIC/HEIF requires `pillow-heif`. |
+| HTML/HTM | Injects a CSS/SVG watermark layer. |
+| DOTX, XLTX, POTX | Reuses the matching Office document handler. Verify template compatibility in your target application. |
+| DOC, XLS, PPT | Requires LibreOffice (`soffice`); converts to DOCX, XLSX or PPTX respectively before watermarking. |
+
+PDF requires a supported local font; on Linux, configure the documented Source Han Sans font location before processing PDFs. Watermarks are visible markings, not encryption, access control or tamper-proof protection. Rendering can vary by document viewer, fonts and format; verify output before distribution. Use a separate output directory and keep originals backed up.
+
+## Run locally
+
+The source uses Python 3.10+ syntax; Python 3.12 is the service image baseline. From the repository root:
 
 ```bash
-cd watermark-studio
-pip install -r requirements.txt
-
-# M1 完成后可用：
-python cli.py 文件1.pdf 文件2.docx -t "内部资料 禁止外传" -o ./out --template "{name}-水印{ext}"
+python -m pip install -r requirements.txt
+python cli.py sample.pdf sample.docx -t "Internal use only" -o out --template "{name}-watermarked{ext}"
+python cli.py --help
 ```
 
-## 文档（开发唯一依据，按此实施）
+On Windows, launch the GUI with `python desktop/main.py`. For a Windows executable, see [desktop/build.py](desktop/build.py) (Nuitka and a compatible build environment are required). The source checkout does not itself contain a released executable.
 
-| 文档 | 内容 |
-|---|---|
-| [docs/01-技术调研.md](docs/01-技术调研.md) | 格式原理、库选型与协议、竞品结论、风险清单 |
-| [docs/02-架构设计.md](docs/02-架构设计.md) | 一核多端架构、目录结构、关键决策 |
-| [docs/03-核心引擎设计.md](docs/03-核心引擎设计.md) | 数据模型、API 规格、四格式实现要点、错误约定 |
-| [docs/04-桌面版exe开发指南.md](docs/04-桌面版exe开发指南.md) | GUI 布局、线程模型、PyInstaller 打包 |
-| [docs/05-小程序版开发指南.md](docs/05-小程序版开发指南.md) | HTTP 契约、小程序页面、部署与合规清单 |
-| [docs/06-测试与打包.md](docs/06-测试与打包.md) | 自动化断言、用例清单、发布流程 |
-| [docs/07-开发路线图.md](docs/07-开发路线图.md) | M1→M3→P1/P2 任务分解 |
-| [docs/08-格式扩展方案.md](docs/08-格式扩展方案.md) | 支持格式扩到 14→20+ 的分层方案（图片/网页/模板/heic/gif/老格式/视频） |
+## Architecture
 
-## 目录
+![Watermark Studio architecture](docs/images/architecture.en.svg)
 
-```
-watermark_studio/   核心引擎（桌面/服务端共用）
-cli.py              命令行入口（M1 验证用）
-desktop/            桌面版 GUI → exe
-server/             FastAPI 后端（小程序用）
-miniprogram/        微信小程序前端
-tests/              测试与样例生成
-docs/               设计文档
+- [CLI](cli.py) and [desktop worker](desktop/ui/worker.py) call the local core directly; they do not send source files to the server.
+- The [engine](watermark_studio/engine.py) dispatches by extension to [format handlers](watermark_studio/formats/), which use format-specific libraries and the shared [renderer](watermark_studio/renderer.py).
+- The optional [FastAPI service](server/app/main.py) accepts files, invokes the same engine in a worker thread and returns download links. The mini-program uses these HTTP endpoints.
+
+## API and mini-program development
+
+For local development, install the server dependencies and set `WM_JOBS_DIR` to a writable, disposable directory before starting:
+
+```bash
+python -m pip install -r server/requirements.txt
+python -m uvicorn server.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## 里程碑
+- `GET /api/health`: service health; interactive API schema at `/docs`.
+- `POST /api/watermark`: multipart files plus JSON options; returns job ID, per-file result and expiry time.
+- `GET /api/file/{job_id}/{filename}`: retrieve a processed file.
+- The service rejects files exceeding 10 MiB after reading them, limits watermarking requests to 30/minute per client IP and sweeps job directories older than 30 minutes approximately every 5 minutes. This is not guaranteed immediate or secure erasure.
+- Open the [mini-program](miniprogram/) with WeChat Developer Tools and configure your own registered AppID and service URL. The public configuration uses a placeholder; publication is not included.
 
-- [x] M1 核心引擎 + CLI
-- [x] M2 桌面版 exe
-- [ ] M3 小程序版上线
+The [Dockerfile](server/Dockerfile) is a deployment starting point, not a verified ready-to-build image: its font asset and requirements paths need adjustment for the public checkout. The API has no application-level user authentication in this snapshot. Do not expose it directly to the public internet or send sensitive files; configure identity, access controls, upload limits, isolation and HTTPS before deployment.
 
-## License / 开源许可
+## Development and documentation
 
-Watermark Studio is licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components remain subject to their respective licenses and notices.
+```bash
+python -m pytest tests
+```
 
-本项目采用 [Apache License 2.0](LICENSE) 开源许可证（Apache-2.0）。第三方组件仍遵循各自许可证及版权声明。
+The [tests](tests/) cover the core and format handlers, including optional environment-dependent checks. Some require extra software for rendering or conversion; inspect skips rather than treating them as passes.
 
-## 协议说明
+Chinese technical documentation: [architecture](docs/02-架构设计.md), [core engine](docs/03-核心引擎设计.md), [format extension](docs/08-格式扩展方案.md), [desktop guide](docs/04-桌面版exe开发指南.md), [mini-program guide](docs/05-小程序版开发指南.md), [testing and packaging](docs/06-测试与打包.md).
 
-依赖全为 BSD/MIT 系（pypdf、reportlab、python-docx、openpyxl、python-pptx、FastAPI、customtkinter），可闭源商用。详见 01 文档 §3。
+## License
+
+Licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components, fonts and tools remain subject to their respective licenses and notices.
