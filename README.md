@@ -46,6 +46,12 @@ docs/               设计文档
 - [x] M2 桌面版 exe
 - [ ] M3 小程序版上线
 
+## License / 开源许可
+
+Watermark Studio is licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components remain subject to their respective licenses and notices.
+
+本项目采用 [Apache License 2.0](LICENSE) 开源许可证（Apache-2.0）。第三方组件仍遵循各自许可证及版权声明。
+
 ## 协议说明
 
 依赖全为 BSD/MIT 系（pypdf、reportlab、python-docx、openpyxl、python-pptx、FastAPI、customtkinter），可闭源商用。详见 01 文档 §3。
