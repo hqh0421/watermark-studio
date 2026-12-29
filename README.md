@@ -70,3 +70,8 @@ Chinese technical documentation: [architecture](docs/02-架构设计.md), [core 
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components, fonts and tools remain subject to their respective licenses and notices.
+
+## Community and security
+
+- [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+- Use [GitHub Issues](https://github.com/hqh0421/watermark-studio/issues) for non-security bugs and feature requests; follow the security policy for potential vulnerabilities.

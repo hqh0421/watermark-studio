@@ -70,3 +70,8 @@ python -m pytest tests
 ## 开源许可
 
 本项目采用 [Apache License 2.0](LICENSE)（Apache-2.0）。第三方组件、字体和工具仍遵循各自的许可证及版权声明。
+
+## 社区与安全
+
+- [安全政策](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md)
+- 非安全缺陷及功能建议请通过 [GitHub Issues](https://github.com/hqh0421/watermark-studio/issues) 提交；疑似漏洞请按安全政策报告。
