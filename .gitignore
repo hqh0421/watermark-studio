@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+out/
+watermarked/
+tests/fixtures/*
+!tests/fixtures/.gitkeep
+# 本地配置
+desktop/config.local.json
+.venv/
+# 微信开发者工具本地私有配置（官方建议不入库）
+project.private.config.json
+# 本地工具产物
+.workbuddy/
+.wbapp_*.genie
+assets/*.lock
+nuitka-crash-report.xml

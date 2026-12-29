@@ -1,0 +1,230 @@
+<view class="page">
+
+  <view class="hero">
+    <view class="hero-watermarks">
+      <text class="hw hw-1">内部资料</text>
+      <text class="hw hw-2">内部资料</text>
+      <text class="hw hw-3">内部资料</text>
+      <text class="hw hw-4">内部资料</text>
+      <text class="hw hw-5">内部资料</text>
+      <text class="hw hw-6">内部资料</text>
+    </view>
+    <view class="hero-brand">
+      <view class="brand-mark">W</view>
+      <view class="brand-copy">
+        <text class="brand-name">WATERMARK STUDIO</text>
+        <text class="brand-slogan">批量文档水印工具</text>
+      </view>
+    </view>
+    <view class="hero-title">给文件盖上你的印记</view>
+    <view class="hero-desc">选文件 · 调水印 · 一键处理 · 随手转发</view>
+  </view>
+
+  <view class="step-card">
+    <view class="step-main">
+      <text class="step-num">0{{step}}</text>
+      <view class="step-copy">
+        <text class="step-name">{{stepName}}</text>
+        <text class="step-hint">{{stepHint}}</text>
+      </view>
+      <text class="step-frac">{{step}} / 4</text>
+    </view>
+    <view class="step-track"><view class="step-fill" style="width:{{stepPercent}}%"></view></view>
+    <view class="step-labels">
+      <text class="step-label {{step === 1 ? 'is-current' : (step > 1 ? 'is-done' : '')}}">选文件</text>
+      <text class="step-label {{step === 2 ? 'is-current' : (step > 2 ? 'is-done' : '')}}">设水印</text>
+      <text class="step-label {{step === 3 ? 'is-current' : (step > 3 ? 'is-done' : '')}}">处理</text>
+      <text class="step-label {{step === 4 ? 'is-current' : ''}}">结果</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-no">01</view>
+      <view class="section-heading">
+        <text class="section-title">选择文件</text>
+        <text class="section-sub">支持 PDF / Word / Excel / PPT / 图片等 22 种格式</text>
+      </view>
+      <text class="section-tail">{{files.length}} / 9</text>
+    </view>
+
+    <button class="pick-btn" disabled="{{processing}}" bindtap="onChooseFiles">
+      <view class="pick-icon">+</view>
+      <view class="pick-copy">
+        <text class="pick-title">从微信聊天中选择文件</text>
+        <text class="pick-sub">单次最多 9 个 · 单个不超过 10MB</text>
+      </view>
+      <view class="pick-arrow">›</view>
+    </button>
+
+    <view class="file-list" wx:if="{{files.length}}">
+      <view class="file-row" wx:for="{{files}}" wx:key="id">
+        <view class="file-icon">{{item.ext}}</view>
+        <view class="file-copy">
+          <text class="file-name">{{item.name}}</text>
+          <text class="file-meta">{{item.sizeText}}<text class="file-warn" wx:if="{{item.tooLarge}}"> · 超过 10MB，将跳过</text></text>
+        </view>
+        <view class="file-del" data-index="{{index}}" bindtap="onRemoveFile">×</view>
+      </view>
+    </view>
+
+    <view class="empty-state" wx:else>
+      <view class="empty-art">
+        <view class="paper-line l1"></view>
+        <view class="paper-line l2"></view>
+        <view class="paper-line l3"></view>
+      </view>
+      <text class="empty-title">还没有选择文件</text>
+      <text class="empty-sub">文件从微信聊天中选取，源文件只读不改</text>
+    </view>
+
+    <view class="card-foot">源文件只读，处理时不会修改原文件</view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-no">02</view>
+      <view class="section-heading">
+        <text class="section-title">水印设置</text>
+        <text class="section-sub">调整参数时上方预览实时变化</text>
+      </view>
+    </view>
+
+    <view class="preview-box">
+      <view class="preview-paper">
+        <view class="paper-title"></view>
+        <view class="paper-line p1"></view>
+        <view class="paper-line p2"></view>
+        <view class="paper-line p3"></view>
+        <view class="paper-line p4"></view>
+        <view class="paper-line p5"></view>
+        <view class="pw" wx:for="{{wmMarks}}" wx:key="index" style="{{item.style}}">{{item.text}}</view>
+      </view>
+      <view class="preview-cap">效果示意 · 实际样式以生成文件为准</view>
+    </view>
+
+    <view class="field">
+      <view class="field-top">
+        <text class="field-label">水印文字</text>
+        <text class="field-counter">{{contentLen}}/60</text>
+      </view>
+      <input class="input" value="{{content}}" bindinput="onContentInput" placeholder="输入水印文字" maxlength="60" />
+    </view>
+
+    <view class="field">
+      <view class="field-top">
+        <text class="field-label">透明度</text>
+        <text class="field-pill">{{opacityPercent}}%</text>
+      </view>
+      <slider class="slider" min="5" max="50" step="5" value="{{opacityPercent}}" activeColor="#0A6C74" block-color="#0A6C74" backgroundColor="#E5E9E7" block-size="18" bindchanging="onOpacityChange" />
+    </view>
+
+    <view class="field">
+      <view class="field-top">
+        <text class="field-label">字号</text>
+        <text class="field-pill">{{fontSize}} pt</text>
+      </view>
+      <slider class="slider" min="12" max="72" step="4" value="{{fontSize}}" activeColor="#0A6C74" block-color="#0A6C74" backgroundColor="#E5E9E7" block-size="18" bindchanging="onFontSizeChange" />
+    </view>
+
+    <view class="field" wx:if="{{!rotationDisabled}}">
+      <view class="field-top">
+        <text class="field-label">旋转角度</text>
+        <text class="field-pill">{{rotation}}°</text>
+      </view>
+      <slider class="slider" min="0" max="90" step="5" value="{{rotation}}" activeColor="#0A6C74" block-color="#0A6C74" backgroundColor="#E5E9E7" block-size="18" bindchanging="onRotationChange" />
+    </view>
+    <view class="field note-field" wx:else>
+      <text class="field-label">旋转角度</text>
+      <text class="field-note">Excel 使用固定斜排水印图层</text>
+    </view>
+
+    <view class="field">
+      <view class="field-top">
+        <text class="field-label">文字颜色</text>
+        <text class="field-note">{{colorName}}</text>
+      </view>
+      <view class="swatches">
+        <view wx:for="{{colors}}" wx:key="value" class="swatch {{colorIndex === index ? 'is-on' : ''}}" style="background:{{item.value}}" data-index="{{index}}" bindtap="onColorTap"><text class="swatch-check" wx:if="{{colorIndex === index}}">✓</text></view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-top"><text class="field-label">排布方式</text></view>
+      <view class="segmented">
+        <view wx:for="{{layouts}}" wx:key="value" class="segment {{layout === item.value ? 'is-on' : ''}}" data-value="{{item.value}}" bindtap="onLayoutTap">{{item.label}}</view>
+      </view>
+      <view class="field-note-line">平铺适合防截图 · 居中适合标注归属 · 底部类似页脚</view>
+    </view>
+
+    <view class="advanced" bindtap="onToggleAdvanced">
+      <text class="advanced-title">命名规则</text>
+      <text class="advanced-hint">{{advancedOpen ? '收起' : '展开'}}</text>
+      <text class="advanced-arrow {{advancedOpen ? 'is-open' : ''}}">›</text>
+    </view>
+    <view class="field adv-field" wx:if="{{advancedOpen}}">
+      <view class="field-top">
+        <text class="field-label">输出文件名</text>
+        <text class="field-note">留空使用默认</text>
+      </view>
+      <input class="input" value="{{nameTemplate}}" bindinput="onTemplateInput" placeholder="{name}-水印{ext}" />
+      <view class="field-note-line token-line">
+        <text class="token-label">可用占位符</text>
+        <text class="token">{name}</text><text class="token-desc">原名</text>
+        <text class="token">{ext}</text><text class="token-desc">扩展名</text>
+        <text class="token">{date}</text><text class="token-desc">日期</text>
+        <text class="token">{n}</text><text class="token-desc">序号</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{processing || hasResults}}">
+    <view class="section-head">
+      <view class="section-no">03</view>
+      <view class="section-heading">
+        <text class="section-title">{{processing ? '正在处理' : '处理完成'}}</text>
+        <text class="section-sub">{{statusText}}</text>
+      </view>
+      <text class="section-tail">{{done}}/{{total}}</text>
+    </view>
+    <view class="progress-row">
+      <text class="progress-big">{{progress}}<text class="progress-unit">%</text></text>
+      <view class="progress-side">
+        <view class="progress-track"><view class="progress-fill" style="width:{{progress}}%"></view></view>
+        <text class="progress-legend">成功 {{successCount}} · 失败 {{failCount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{hasResults}}">
+    <view class="section-head">
+      <view class="section-no">04</view>
+      <view class="section-heading">
+        <text class="section-title">处理结果</text>
+        <text class="section-sub">逐项预览或转发给好友</text>
+      </view>
+    </view>
+    <view class="result-row" wx:for="{{results}}" wx:key="id">
+      <view class="result-icon {{item.success ? 'is-ok' : 'is-fail'}}">{{item.success ? '✓' : '!'}}</view>
+      <view class="result-copy">
+        <text class="result-name">{{item.name}}</text>
+        <text class="result-sub {{item.success ? '' : 'is-error'}}">{{item.success ? '已生成水印文件' : item.errorText}}</text>
+        <view class="result-actions" wx:if="{{item.success}}">
+          <view class="act act-main" data-index="{{index}}" data-action="preview" bindtap="onResultAction">预览</view>
+          <view class="act" data-index="{{index}}" data-action="share" bindtap="onResultAction">转发</view>
+          <view class="act" data-index="{{index}}" data-action="save" bindtap="onResultAction">保存</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="privacy-note">
+    <view class="privacy-dot"></view>
+    <text class="privacy-text">文件仅用于本次处理，服务器上 30 分钟后自动删除</text>
+  </view>
+
+  <view class="footer">
+    <button class="btn-secondary footer-reset" wx:if="{{hasResults && !processing}}" bindtap="onReset">再来一批</button>
+    <button class="btn-primary footer-run" disabled="{{!files.length || processing}}" loading="{{processing}}" bindtap="onStart">{{processing ? '处理中…' : '开始处理'}}<text class="btn-arrow" wx:if="{{!processing}}">→</text></button>
+  </view>
+</view>

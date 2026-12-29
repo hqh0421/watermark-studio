@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+slowapi>=0.1.9
+
+# 核心引擎依赖（部署时以 pip install -e ../ 或复制包方式引入 watermark_studio）
+-r ../requirements.txt

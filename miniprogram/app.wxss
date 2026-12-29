@@ -1,0 +1,66 @@
+/* 全局视觉 tokens v2（墨青精致版）
+   品牌色不变：#0A6C74；新增深墨底 #0C4A50、纸白 #FFFFFF、暖灰底 #F4F6F5。 */
+page {
+  background: #f4f6f5;
+  color: #1b1d21;
+  font-size: 28rpx;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.page {
+  padding-bottom: 220rpx;
+}
+
+.card {
+  background: #ffffff;
+  border: 1rpx solid #edf0ee;
+  border-radius: 24rpx;
+  padding: 36rpx;
+  margin: 0 24rpx 20rpx;
+}
+
+button {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: normal;
+}
+
+button::after {
+  border: none;
+}
+
+.btn-primary,
+.btn-secondary {
+  height: 92rpx;
+  line-height: 92rpx;
+  border-radius: 14rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  letter-spacing: 3rpx;
+}
+
+.btn-primary {
+  background: #0a6c74;
+  color: #ffffff;
+  border: 1rpx solid #0a6c74;
+}
+
+.btn-primary[disabled] {
+  background: #b9c4c1;
+  border-color: #b9c4c1;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: #5f666b;
+  border: 1rpx solid #dde4e1;
+}
+
+/* 高级感：精细分割线 token，供各区块复用 */
+.hairline {
+  height: 1rpx;
+  background: #f0f2f1;
+}

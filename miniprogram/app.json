@@ -1,0 +1,13 @@
+{
+  "pages": ["pages/index/index"],
+  "window": {
+    "navigationBarTitleText": "文档水印",
+    "navigationBarBackgroundColor": "#2B2B2B",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F6F6F4",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}
