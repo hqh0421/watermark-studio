@@ -4,7 +4,7 @@
 规格见 docs/03-核心引擎设计.md（接口一经实现保持向后兼容）。
 """
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"
 
 from .models import Layout, TaskResult, TextStyle, WatermarkOptions
 

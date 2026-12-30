@@ -27,6 +27,12 @@ ERROR_TEXT = {
     "corrupt": "文件损坏或无法读取",
     "not_found": "文件不存在",
     "no_font": "未找到系统中文字体",
+    "protected_document": "文档受编辑保护或加密，未修改",
+    "signed_document": "文档包含数字签名（或签名字段），未修改",
+    "mark_too_small": "水印无法完整放入页面，请调整字号、布局或内容",
+    "multi_frame": "多帧图片未处理，避免丢帧",
+    "image_too_large": "图片超过 6400 万像素",
+    "output_conflict": "输出冲突，源文件和既有文件未修改",
 }
 
 
@@ -55,7 +61,7 @@ class App(ctk.CTk, TkinterDnD.Tk):
     def __init__(self):
         super().__init__()
         self.title("Watermark Studio")
-        self.geometry("880x700")
+        self.geometry("880x780")
         self.configure(fg_color=T.BG)
         ctk.set_appearance_mode("light")
 
@@ -95,7 +101,7 @@ class App(ctk.CTk, TkinterDnD.Tk):
             box, height=130, fg_color=T.BG, text_color=T.TEXT,
             border_color=T.BORDER, border_width=1, corner_radius=8,
             font=ctk.CTkFont(family=T.FONT_FAMILY, size=13))
-        self.file_list.pack(fill="x", padx=16, pady=(10, 16))
+        self.file_list.pack(fill="x", padx=16, pady=(10, 6))
 
     # ── ② 水印设置 ────────────────────────────────────────
     def _build_style_section(self):
@@ -161,7 +167,7 @@ class App(ctk.CTk, TkinterDnD.Tk):
         _secondary_button(row, "浏览…", self._pick_dir, width=90).pack(side="left")
 
         row2 = ctk.CTkFrame(box, fg_color="transparent")
-        row2.pack(fill="x", padx=16, pady=(10, 16))
+        row2.pack(fill="x", padx=16, pady=(10, 6))
         _label(row2, "命名", 13, T.TEXT2).pack(side="left")
         self.tpl_var = ctk.StringVar(value="{name}-水印{ext}")
         ctk.CTkEntry(row2, textvariable=self.tpl_var, width=200, height=34, corner_radius=8,
@@ -169,6 +175,17 @@ class App(ctk.CTk, TkinterDnD.Tk):
         ctk.CTkLabel(row2, text="占位符  {name} · {ext} · {date} · {n}",
                      text_color=T.TEXT3, font=ctk.CTkFont(family=T.FONT_FAMILY, size=12)).pack(side="left", padx=8)
         _secondary_button(row2, "恢复默认", lambda: self.tpl_var.set("{name}-水印{ext}"), width=90).pack(side="right")
+
+        row3 = ctk.CTkFrame(box, fg_color="transparent")
+        row3.pack(fill="x", padx=16, pady=(4, 4))
+        _label(row3, "名单", 13, T.TEXT2).pack(side="left")
+        self.recipients_var = ctk.StringVar(value="")
+        ctk.CTkEntry(row3, textvariable=self.recipients_var, width=300, height=34,
+                     placeholder_text="可选：CSV 名单", fg_color=T.BG,
+                     border_color=T.BORDER, text_color=T.TEXT).pack(side="left", padx=8)
+        _secondary_button(row3, "选择 CSV", self._pick_recipients, width=90).pack(side="left")
+        _secondary_button(row3, "清除名单", lambda: self.recipients_var.set(""), width=90).pack(side="left", padx=8)
+        _label(box, "选择名单后，每人独立副本（ID·接收方·UTC 时间）；追溯清单仅本地保存，勿外发。", 12, T.TEXT3).pack(fill="x", padx=16, pady=(0, 10))
 
     # ── ④ 状态区 ──────────────────────────────────────────
     def _build_status_section(self):
@@ -208,7 +225,11 @@ class App(ctk.CTk, TkinterDnD.Tk):
         if not self.files:
             self._log("请先添加文件。")
             return
+        recipients_csv = self.recipients_var.get().strip()
         out_dir = Path(self.out_var.get()) if self.out_var.get() else None
+        if recipients_csv and out_dir is None:
+            self._log("名单分发需要选择单独的输出目录。")
+            return
         if out_dir is None:
             self._log("未选择输出目录，将输出到各文件所在目录的 watermarked 子目录。")
         try:
@@ -230,7 +251,7 @@ class App(ctk.CTk, TkinterDnD.Tk):
         self.log.delete("1.0", "end")
         threading.Thread(target=run_job,
                          args=(list(self.files), options, self.q),
-                         kwargs={"progress_cb": True}, daemon=True).start()
+                         kwargs={"progress_cb": True, "recipients_csv": Path(recipients_csv) if recipients_csv else None}, daemon=True).start()
 
     def _poll_queue(self):
         try:
@@ -241,6 +262,8 @@ class App(ctk.CTk, TkinterDnD.Tk):
                     done, total = msg[1], msg[2]
                     self.progress.set(done / max(total, 1))
                     self.status_label.configure(text=f"处理中 {done}/{total}")
+                elif kind == "manifest":
+                    self._log(f"本地追溯清单（勿外发）：{msg[1]}")
                 elif kind == "done":
                     results = msg[1]
                     ok = sum(r.success for r in results)
@@ -329,6 +352,11 @@ class App(ctk.CTk, TkinterDnD.Tk):
             self.file_list.insert("end", f"… 共 {len(self.files)} 个\n")
         self.count_label.configure(text=f"{len(self.files)} 个文件")
 
+    def _pick_recipients(self):
+        path = filedialog.askopenfilename(filetypes=[("CSV 名单", "*.csv")])
+        if path:
+            self.recipients_var.set(path)
+
     def _pick_dir(self):
         d = filedialog.askdirectory()
         if d:
@@ -341,6 +369,9 @@ class App(ctk.CTk, TkinterDnD.Tk):
             os.startfile(out)  # noqa: S606（Windows 资源管理器）
 
     def _on_close(self):
+        if self.working:
+            self._log("处理尚未完成，请等待本地分发结束。")
+            return
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
         CONFIG_PATH.write_text(json.dumps({"output_dir": self.out_var.get()}, ensure_ascii=False))
         self.destroy()

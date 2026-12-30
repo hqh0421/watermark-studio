@@ -2,17 +2,17 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A batch text-watermarking toolkit for documents and images. Process files locally with the command line or Windows desktop interface, or use the self-hosted API and WeChat mini-program prototype when uploading files is appropriate.
+A lightweight, local-first watermark and document distribution tool. Personalize visible watermarks for recipients without uploading source files. Use the Windows desktop interface or command line; the optional HTTP service and mini-program remain separate prototypes.
 
 ## What it does
 
 - Batch files or recursively scan folders; configure watermark text, layout (tile, center or bottom), rotation, opacity, size, color and output naming.
-- Write separate output files, with per-file success/failure results and handling for existing output paths. Use a unique template such as `{name}-{n}{ext}` for repeated basenames within the same batch.
+- Write separate output files, with per-file success/failure results and handling for existing output paths. Same-batch duplicate basenames are given independent filenames automatically.
 - Reuse a Python watermark engine across the CLI, desktop worker and FastAPI service.
 
 | Inputs | Processing and output |
 |---|---|
-| PDF, DOCX, XLSX, PPTX | Format-specific document overlays; XLSX inserts a worksheet image. |
+| PDF, DOCX, XLSX, PPTX | Format-specific document overlays; XLSX inserts a worksheet image. Encrypted/signed PDFs and protected/signed modern Office documents are rejected. |
 | JPG/JPEG, PNG, BMP, WEBP, TIFF/TIF, GIF | Image or GIF overlays; HEIC/HEIF requires `pillow-heif`. |
 | HTML/HTM | Injects a CSS/SVG watermark layer. |
 | DOTX, XLTX, POTX | Reuses the matching Office document handler. Verify template compatibility in your target application. |
@@ -31,6 +31,34 @@ python cli.py --help
 ```
 
 On Windows, launch the GUI with `python desktop/main.py`. For a Windows executable, see [desktop/build.py](desktop/build.py) (Nuitka and a compatible build environment are required). The source checkout does not itself contain a released executable.
+
+
+## Recipient-specific local distribution (v0.3 source)
+
+For confidential quotations, technical drawings or product files, create a separate visible-watermarked copy for each intended recipient. **No upload, account, database or running service is required.**
+
+1. Prepare a UTF-8 CSV (UTF-8 BOM from Excel is accepted) with a `recipient` or `接收方` column. For example:
+
+   ```csv
+   recipient
+   Distributor A
+   Distributor B
+   ```
+
+2. In the Windows desktop app, add source files, select an output directory and choose the optional CSV list. Start processing. In the CLI, the equivalent is:
+
+   ```bash
+   python cli.py quotation.pdf drawing.png -t "Confidential" -o out --recipients recipients.csv --layout tile --opacity 0.30 --json
+   ```
+
+3. A new `wm-distribution-<batch-id>/` contains `copies/recipient-001/`, `copies/recipient-002/`, and a local `manifest.json`. Each copy contains a distinct visible ID, recipient, UTC timestamp and the chosen label. Filenames include the opaque ID, not recipient names. Look up a visible ID in the private manifest; the original and output SHA-256 hashes allow comparison of exact files.
+
+Keep the CSV and manifest private. **Only distribute files whose manifest item is `created`**; a `pending`/failed item is not a verified output. The manifest is plain local JSON, not a signed or tamper-proof audit log. A mark can be removed or forged; a matching ID points to the intended recipient, not proof of who leaked it. No hidden watermark, metadata tracking, remote monitoring or MCP service is provided.
+
+Trace mode supports PDF, DOCX, XLSX, PPTX and static JPG/JPEG, PNG, BMP, WEBP and TIFF/TIF; legacy Office, HTML, GIF and templates remain available only in ordinary mode. It processes serially, with up to 500 recipients, 1,000 copies and a 256 KiB CSV per batch. Choose an explicit output directory and retain originals. Use recipient labels (up to 48 characters), not unnecessary personal information. Protected/signed PDF or protected/signed modern Office documents are rejected rather than stripping security. Multi-frame static images and images over 64 megapixels are rejected to avoid losing frames or exhausting memory. A supported CJK font is required for trace mode. The mark is fitted to the visible page or image; verify readability and appearance, especially Office printing, fonts and complex layouts, before sharing. Word linked headers across different page sizes are rejected rather than silently clipping.
+
+`--json` gives local automation a structured outcome and manifest path (exit 0 all successful, 2 partial/failed files, 1 invalid input). Without a CSV the original single-watermark workflow remains available.
+
 
 ## Architecture
 

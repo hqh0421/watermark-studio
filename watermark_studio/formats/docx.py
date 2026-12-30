@@ -47,17 +47,25 @@ def add(src: Path, dst: Path, options) -> str:
     font_path = resolve_font()
     doc = Document(str(src))
 
+    from .engine_errors import WatermarkError
+    marked_parts = {}
+    next_id = max([100] + [int(el.get("id", "0")) for el in doc.element.xpath(".//wp:docPr")]) + 1
     for si, section in enumerate(doc.sections):
         headers = [section.header]
         if section.different_first_page_header_footer:
             headers.append(section.first_page_header)
+        if doc.settings.odd_and_even_pages_header_footer:
+            headers.append(section.even_page_header)
         for hi, header in enumerate(headers):
-            if header is None:
-                continue
-            if header.is_linked_to_previous and si > 0:
-                continue
+            part = header.part
             page_w = int(section.page_width) if section.page_width else 7560000
             page_h = int(section.page_height) if section.page_height else 10692000
+            if part.partname in marked_parts:
+                if marked_parts[part.partname] != (page_w, page_h):
+                    raise WatermarkError("unsupported", "Linked Word headers have different page sizes")
+                continue
+            marked_parts[part.partname] = (page_w, page_h)
+            next_id = max([next_id] + [int(el.get("id", "0"))+1 for el in header._element.xpath(".//wp:docPr")])
             png = renderer.render_page_png(page_w, page_h, options)
 
             # PNG 落盘以复用 python-docx 的图片部件管理
@@ -72,10 +80,11 @@ def add(src: Path, dst: Path, options) -> str:
 
             drawing = parse_xml(_ANCHOR_XML.format(
                 cx=page_w, cy=page_h,
-                docpr=100 + si * 10 + hi,
+                docpr=next_id,
                 rid=rid))
             para = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
             para._p.append(drawing)
+            next_id += 1
 
     doc.save(str(dst))
     return font_path or "default"

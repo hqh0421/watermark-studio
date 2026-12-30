@@ -6,6 +6,7 @@
 """
 
 import io
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -17,67 +18,63 @@ DPI = 192  # 2x 渲染分辨率
 _PT2PX = DPI / 72
 
 
-def _load_font(font_px: int) -> ImageFont.FreeTypeFont:
-    for candidate in (resolve_font(), "C:/Windows/Fonts/arial.ttf"):
+def _load_font(font_px: int, content: str = "") -> ImageFont.FreeTypeFont:
+    from .formats.engine_errors import WatermarkError
+    font_path = resolve_font()
+    if not font_path and any(ord(ch) > 127 for ch in content):
+        raise WatermarkError("no_font", "No supported Chinese font")
+    for candidate in (font_path, "C:/Windows/Fonts/arial.ttf"):
         if candidate:
             try:
                 return ImageFont.truetype(candidate, font_px)
             except OSError:
                 continue
+    if any(ord(ch) > 127 for ch in content):
+        raise WatermarkError("no_font", "Cannot load configured Chinese font")
     return ImageFont.load_default()
 
 
+def _mark_patch(content, requested_px, angle, color, max_w, max_h):
+    """Render just the text patch, then rotate; don't allocate a full page for each mark."""
+    from .formats.engine_errors import WatermarkError
+    draw = ImageDraw.Draw(Image.new("L", (1, 1)))
+    for size in range(max(8, min(requested_px, int(max_w), int(max_h))), 7, -1):
+        font = _load_font(size, content)
+        spacing = max(2, size // 5)
+        l, t, r, b = draw.multiline_textbbox((0, 0), content, font=font, spacing=spacing,
+                                               align="center")
+        l, t, r, b = math.floor(l), math.floor(t), math.ceil(r), math.ceil(b)
+        patch_w, patch_h = max(1, r-l+4), max(1, b-t+4)
+        patch = Image.new("RGBA", (patch_w, patch_h), (0, 0, 0, 0))
+        ImageDraw.Draw(patch).multiline_text((2-l, 2-t), content, font=font, fill=color,
+                                               spacing=spacing, align="center")
+        if angle:
+            patch = patch.rotate(-angle, resample=Image.BICUBIC, expand=True)
+        if patch.width <= max_w and patch.height <= max_h and patch.getbbox():
+            return patch
+    raise WatermarkError("mark_too_small", "Watermark does not fit this image/page")
+
+
 def render_layer(w_px: int, h_px: int, style: TextStyle) -> Image.Image:
-    """按页面像素尺寸渲染全页透明水印图层（RGBA）。"""
+    """Allocate one RGBA layer; every complete mark stays inside its layout cell."""
     img = Image.new("RGBA", (w_px, h_px), (0, 0, 0, 0))
     color = tuple(int(v * 255) for v in hex_to_rgb(style.color)) + (round(style.opacity * 255),)
-
     layout = Layout(style.layout)
     if layout == Layout.CENTER:
         positions = [(w_px // 2, h_px // 2)]
+        max_w, max_h, angle = w_px * .92, h_px * .92, style.rotation
     elif layout == Layout.BOTTOM:
-        positions = [(w_px // 2, round(h_px * 0.94))]
-    else:  # TILE：字号与间距按画布自适应，小图不重叠、大图全覆盖
-        font_px = max(round(style.font_size * _PT2PX), 8)
-        probe = _load_font(font_px)
-        probe_img = Image.new("RGBA", (10, 10))
-        text_w = ImageDraw.Draw(probe_img).textlength(style.content, font=probe)
-        # 文字宽度不超过画布 45%，且字号不超过画布高 10%
-        limit_w = max(round(w_px * 0.45 / max(text_w / font_px, 1)), 10)
-        limit_h = max(round(h_px * 0.10), 10)
-        font_px = min(font_px, limit_w, limit_h)
-        font = _load_font(font_px)
-        text_w = ImageDraw.Draw(probe_img).textlength(style.content, font=font)
-        step_x = max(round(text_w * 1.45), round(w_px * 0.3))
-        step_y = max(round(font_px * 2.6), round(h_px * 0.22))
-        xs = _centers(w_px, step_x)
-        ys = _centers(h_px, step_y)
-        positions = [(x, y) for y in ys for x in xs]
-        font_map = font
-        for cx, cy in positions:
-            layer = Image.new("RGBA", (w_px, h_px), (0, 0, 0, 0))
-            d = ImageDraw.Draw(layer)
-            d.text((cx, cy), style.content, font=font_map, fill=color, anchor="mm")
-            if style.rotation:
-                layer = layer.rotate(style.rotation, resample=Image.BICUBIC, center=(cx, cy))
-            img = Image.alpha_composite(img, layer)
-        return img
-
-    font = _load_font(max(round(style.font_size * _PT2PX), 8))
+        positions = [(w_px // 2, round(h_px * .90))]
+        max_w, max_h, angle = w_px * .92, h_px * .18, max(-15, min(style.rotation, 15))
+    else:
+        positions = [(round(w_px*x), round(h_px*y)) for x in (.25, .75)
+                     for y in (1/6, .5, 5/6)]
+        max_w, max_h, angle = w_px * .47, h_px * .31, style.rotation
+    patch = _mark_patch(style.content, round(style.font_size * _PT2PX),
+                        angle % 360, color, max_w, max_h)
     for cx, cy in positions:
-        layer = Image.new("RGBA", (w_px, h_px), (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
-        d.text((cx, cy), style.content, font=font, fill=color, anchor="mm")
-        if style.rotation:
-            layer = layer.rotate(style.rotation, resample=Image.BICUBIC, center=(cx, cy))
-        img = Image.alpha_composite(img, layer)
+        img.alpha_composite(patch, (cx - patch.width // 2, cy - patch.height // 2))
     return img
-
-
-def _centers(total: int, step: int) -> list[int]:
-    """均匀取中心点：至少 2 个，间隔 step。"""
-    n = max(2, round(total / step))
-    return [round((i + 0.5) * total / n) for i in range(n)]
 
 
 def render_page_png(page_w_emu: int, page_h_emu: int, options: WatermarkOptions) -> bytes:

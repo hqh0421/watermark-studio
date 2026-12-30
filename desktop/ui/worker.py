@@ -16,14 +16,20 @@ def build_options(style_kwargs: dict, output_dir: Path, template: str) -> Waterm
 
 
 def run_job(files: list[Path], options: WatermarkOptions,
-            result_queue: queue.Queue, progress_cb=None) -> None:
+            result_queue: queue.Queue, progress_cb=None, recipients_csv=None) -> None:
     """在后台线程执行。完成后投递 ("done", results)；异常投递 ("error", msg)。"""
     def _progress(done: int, total: int):
         result_queue.put(("progress", done, total))
 
     try:
         options.progress_callback = _progress if progress_cb else None
-        results = add_watermark(files, options)
+        if recipients_csv:
+            from watermark_studio.distribution import distribute
+            report = distribute(files, options, recipients_csv)
+            result_queue.put(("manifest", str(report.manifest)))
+            results = report.results
+        else:
+            results = add_watermark(files, options)
         result_queue.put(("done", results))
     except Exception as e:  # noqa: BLE001 —— UI 兜底
         result_queue.put(("error", str(e)[:200]))
